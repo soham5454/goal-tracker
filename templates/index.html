@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Goal Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #000000;
+      --navy-deep: #060d1f;
+      --navy: #0b1a3b;
+      --navy-line: #1b2f5e;
+      --blue: #4f8cff;
+      --ice: #cfe0ff;
+      --muted: #6f82a8;
+      --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--black);
+      color: var(--ice);
+      font-family: var(--mono);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    main { max-width: 640px; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+    h1 { font-size: 1.9rem; margin: 0 0 1.5rem; letter-spacing: -0.02em; }
+    h1::before { content: "> "; color: var(--blue); }
+
+    input[type=text] {
+      background: var(--navy-deep);
+      color: var(--ice);
+      border: 1px solid var(--navy-line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 14px;
+      width: 15rem;
+      max-width: 100%;
+    }
+    input[type=text]::placeholder { color: var(--muted); }
+    button {
+      background: var(--navy);
+      color: var(--ice);
+      border: 1px solid var(--navy-line);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-family: var(--mono);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: var(--navy-line); }
+    input:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+    .goal {
+      background: var(--navy-deep);
+      border: 1px solid var(--navy-line);
+      border-left: 4px solid var(--blue);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1.2rem;
+    }
+    .goal-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+    .goal-title { font-weight: 700; flex: 1; }
+    .pct { color: var(--blue); font-weight: 600; }
+    .bar { background: var(--black); border: 1px solid var(--navy-line); border-radius: 4px; height: 12px; overflow: hidden; }
+    .fill { background: linear-gradient(90deg, #1d4ed8, var(--blue)); height: 100%; }
+
+    ul { list-style: none; padding: 0; margin: 0.9rem 0; }
+    li { display: flex; align-items: center; gap: 0.6rem; padding: 3px 0; }
+    li button { padding: 2px 8px; }
+    .done { text-decoration: line-through; color: var(--muted); }
+    form.inline { display: inline; margin: 0; }
+    .add-task { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    /* coding decoration at the sides: only on wide screens */
+    .code {
+      display: none;
+      position: fixed;
+      top: 0; bottom: 0;
+      width: calc((100vw - 640px) / 2 - 36px);
+      overflow: hidden;
+      margin: 0;
+      padding: 2rem 0;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: #2d4373;
+      pointer-events: none;
+      user-select: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+      mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    }
+    .code.left { left: 18px; }
+    .code.right { right: 18px; }
+    .code .k { color: #3a63b8; }
+    .code .s { color: #4b7fd6; }
+    .code .f { color: #5f8fe0; }
+    .code .c { color: #22365f; }
+    @media (min-width: 1100px) { .code { display: block; } }
+  </style>
+</head>
+<body>
+<pre class="code left" aria-hidden="true"><span class="c"># step by step</span>
+<span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> sklearn.linear_model <span class="k">import</span> LinearRegression
+
+X = np.<span class="f">array</span>([[1], [2], [3]])
+y = np.<span class="f">array</span>([2, 4, 6])
+
+model = <span class="f">LinearRegression</span>()
+model.<span class="f">fit</span>(X, y)
+
+<span class="f">print</span>(model.<span class="f">predict</span>([[4]]))
+<span class="c"># 8.0</span>
+
+<span class="k">class</span> <span class="f">Layer</span>:
+    <span class="k">def</span> <span class="f">__init__</span>(self, n_in, n_out):
+        self.w = np.random.<span class="f">randn</span>(n_in, n_out)
+        self.b = np.<span class="f">zeros</span>(n_out)
+
+    <span class="k">def</span> <span class="f">forward</span>(self, x):
+        <span class="k">return</span> x @ self.w + self.b
+
+<span class="k">def</span> <span class="f">relu</span>(x):
+    <span class="k">return</span> np.<span class="f">maximum</span>(0, x)
+
+<span class="k">def</span> <span class="f">softmax</span>(z):
+    e = np.<span class="f">exp</span>(z - z.<span class="f">max</span>())
+    <span class="k">return</span> e / e.<span class="f">sum</span>()
+
+<span class="c"># small tasks, big results</span>
+</pre>
+
+<pre class="code right" aria-hidden="true"><span class="k">def</span> <span class="f">train</span>(model, data, epochs):
+    best = <span class="f">float</span>(<span class="s">'inf'</span>)
+    <span class="k">for</span> epoch <span class="k">in</span> <span class="f">range</span>(epochs):
+        loss = model.<span class="f">step</span>(data)
+        <span class="k">if</span> loss &lt; best:
+            best = loss
+            <span class="f">save</span>(model)
+    <span class="k">return</span> model
+
+<span class="c"># git log</span>
+<span class="s">a3f9c21</span> add linear regression
+<span class="s">7be04d8</span> from scratch in numpy
+<span class="s">c91e5aa</span> push first kaggle notebook
+<span class="s">52d7b30</span> tick, tick, tick
+
+<span class="k">for</span> task <span class="k">in</span> tasks:
+    <span class="k">if</span> task.done:
+        progress += 1
+
+<span class="f">print</span>(<span class="s">f"{progress}/{total}"</span>)
+
+<span class="k">while</span> <span class="k">True</span>:
+    <span class="f">learn</span>()
+    <span class="f">build</span>()
+    <span class="f">ship</span>()
+</pre>
+
+<main>
+  <h1>Goal Tracker</h1>
+
+  <form method="post" action="/goal">
+    <input type="text" name="title" placeholder="New goal" required>
+    <button>Add goal</button>
+  </form>
+  <details class="import">
+    <summary>Import a roadmap</summary>
+    <form method="post" action="/import">
+      <textarea name="roadmap" rows="10" placeholder="# Goal title&#10;- first small task&#10;- second small task" required></textarea>
+      <button>Import</button>
+    </form>
+  </details>
+  <style>
+    .import { margin-top: 1rem; }
+    .import summary { cursor: pointer; color: var(--blue); }
+    .import textarea {
+      display: block; width: 100%; margin: 0.6rem 0;
+      background: var(--navy-deep); color: var(--ice);
+      border: 1px solid var(--navy-line); border-radius: 6px;
+      padding: 10px; font-family: var(--mono); font-size: 13px;
+    }
+  </style>
+  <br>
+
+  {% for goal in goals %}
+  <div class="goal">
+    <div class="goal-head">
+      <span class="goal-title">{{ goal.title }}</span>
+      <span class="pct">{{ goal.progress }}%</span>
+      <form class="inline" method="post" action="/goal/{{ goal.id }}/delete">
+        <button>Delete</button>
+      </form>
+    </div>
+    <div class="bar"><div class="fill" style="width: {{ goal.progress }}%"></div></div>
+
+    <ul>
+      {% for task in goal.tasks %}
+      <li>
+        <form class="inline" method="post" action="/task/{{ task.id }}/toggle">
+          <button>{{ "☑" if task.done else "☐" }}</button>
+        </form>
+        <span class="{{ 'done' if task.done }}">{{ task.title }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <form class="add-task" method="post" action="/goal/{{ goal.id }}/task">
+      <input type="text" name="title" placeholder="New small task" required>
+      <button>Add task</button>
+    </form>
+  </div>
+  {% endfor %}
+</main>
+</body>
+</html>

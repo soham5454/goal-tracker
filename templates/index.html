@@ -102,6 +102,33 @@
     .code .f { color: #5f8fe0; }
     .code .c { color: #22365f; }
     @media (min-width: 1100px) { .code { display: block; } }
+
+    .activity { background: var(--navy-deep); border: 1px solid var(--navy-line); border-radius: 8px; padding: 1rem; margin: 1.2rem 0; }
+    .stats { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 0.8rem; color: var(--muted); font-size: 13px; }
+    .stats b { color: var(--blue); font-size: 1.3rem; margin-right: 4px; }
+    .heat-wrap { overflow-x: auto; padding-bottom: 4px; }
+    .heat { display: flex; gap: 3px; width: max-content; }
+    .week { display: flex; flex-direction: column; gap: 3px; }
+    .mlabel { width: 12px; height: 14px; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: visible; }
+    .cell { display: block; width: 12px; height: 12px; border-radius: 3px; background: #0b1530; }
+    .cell.empty { background: transparent; }
+    .l1 { background: #123274; }
+    .l2 { background: #1d55c9; }
+    .l3 { background: #4f8cff; }
+    .l4 { background: #b5d0ff; }
+
+    details.goal > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    details.goal > summary::-webkit-details-marker, details.section > summary::-webkit-details-marker { display: none; }
+    details.goal > summary::before { content: "▸"; color: var(--blue); }
+    details.goal[open] > summary::before { content: "▾"; }
+    summary .bar { flex-basis: 100%; }
+    .goal-body { margin-top: 0.8rem; }
+    details.section { border-top: 1px solid var(--navy-line); padding: 0.5rem 0; }
+    details.section > summary { list-style: none; cursor: pointer; display: flex; gap: 0.6rem; align-items: center; }
+    details.section > summary::before { content: "+"; color: var(--blue); }
+    details.section[open] > summary::before { content: "–"; }
+    .sec-title { flex: 1; }
+    .goal-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.8rem; }
   </style>
 </head>
 <body>
@@ -170,6 +197,27 @@ model.<span class="f">fit</span>(X, y)
     <input type="text" name="title" placeholder="New goal" required>
     <button>Add goal</button>
   </form>
+  <section class="activity">
+    <div class="stats">
+      <span><b>{{ act.streak }}</b>day streak</span>
+      <span><b>{{ act.best }}</b>best streak</span>
+      <span><b>{{ act.today }}</b>ticks today</span>
+      <span><b>{{ act.total }}</b>ticks in 36 weeks</span>
+    </div>
+    <div class="heat-wrap">
+      <div class="heat">
+        {% for col in act.cols %}
+        <div class="week">
+          <span class="mlabel">{{ col.label }}</span>
+          {% for cell in col.cells %}
+            {% if cell %}<i class="cell l{{ cell.level }}" title="{{ cell['count'] }} tasks on {{ cell.date }}"></i>{% else %}<i class="cell empty"></i>{% endif %}
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
   <details class="import">
     <summary>Import a roadmap</summary>
     <form method="post" action="/import">
@@ -190,32 +238,57 @@ model.<span class="f">fit</span>(X, y)
   <br>
 
   {% for goal in goals %}
-  <div class="goal">
-    <div class="goal-head">
+  <details class="goal" id="g{{ goal.id }}" {% if goal.id == open_goal %}open{% endif %}>
+    <summary>
       <span class="goal-title">{{ goal.title }}</span>
-      <span class="pct">{{ goal.progress }}%</span>
-      <form class="inline" method="post" action="/goal/{{ goal.id }}/delete">
-        <button>Delete</button>
-      </form>
-    </div>
-    <div class="bar"><div class="fill" style="width: {{ goal.progress }}%"></div></div>
+      <span class="pct">{{ goal.done_count }}/{{ goal.tasks|length }} &nbsp;{{ goal.progress }}%</span>
+      <div class="bar"><div class="fill" style="width: {{ goal.progress }}%"></div></div>
+    </summary>
 
-    <ul>
-      {% for task in goal.tasks %}
-      <li>
-        <form class="inline" method="post" action="/task/{{ task.id }}/toggle">
-          <button>{{ "☑" if task.done else "☐" }}</button>
+    <div class="goal-body">
+      {% if goal.loose_tasks %}
+      <ul>
+        {% for task in goal.loose_tasks %}
+        <li id="t{{ task.id }}">
+          <form class="inline" method="post" action="/task/{{ task.id }}/toggle"><button>{{ "☑" if task.done else "☐" }}</button></form>
+          <span class="{{ 'done' if task.done }}">{{ task.title }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% for sec in goal.sections %}
+      <details class="section" {% if sec.id == open_sec %}open{% endif %}>
+        <summary>
+          <span class="sec-title">{{ sec.title }}</span>
+          <span class="pct">{{ sec.done_count }}/{{ sec.tasks|length }}</span>
+        </summary>
+        <ul>
+          {% for task in sec.tasks %}
+          <li id="t{{ task.id }}">
+            <form class="inline" method="post" action="/task/{{ task.id }}/toggle"><button>{{ "☑" if task.done else "☐" }}</button></form>
+            <span class="{{ 'done' if task.done }}">{{ task.title }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <form class="add-task" method="post" action="/section/{{ sec.id }}/task">
+          <input type="text" name="title" placeholder="New task" required>
+          <button>Add task</button>
         </form>
-        <span class="{{ 'done' if task.done }}">{{ task.title }}</span>
-      </li>
+      </details>
       {% endfor %}
-    </ul>
 
-    <form class="add-task" method="post" action="/goal/{{ goal.id }}/task">
-      <input type="text" name="title" placeholder="New small task" required>
-      <button>Add task</button>
-    </form>
-  </div>
+      <div class="goal-actions">
+        <form class="add-task" method="post" action="/goal/{{ goal.id }}/section">
+          <input type="text" name="title" placeholder="New sub-goal" required>
+          <button>Add sub-goal</button>
+        </form>
+        <form class="inline" method="post" action="/goal/{{ goal.id }}/delete">
+          <button>Delete goal</button>
+        </form>
+      </div>
+    </div>
+  </details>
   {% endfor %}
 </main>
 </body>
